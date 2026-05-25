@@ -1,0 +1,494 @@
+<?php
+
+//print_r($area);exit;
+
+$pages = $product->page;
+
+$city_name = optional($pages->city)->city_name;
+$city_slug = optional($pages->city)->city_slug;
+
+$area_name = optional($pages->area)->area_name;
+$area_slug = optional($pages->area)->area_slug;
+
+$item_slug = optional($pages)->item_slug;
+
+$catName = $pages->categories->last()?->category_name;
+$catSlug = $pages->categories->last()?->category_slug;
+
+$productCatName = $product->productCategories->last()?->product_category_name;
+$productCatSlug = $product->productCategories->last()?->product_category_slug;
+
+$product_selling_price = $product->product_selling_price ?? 0;
+
+/*
+|--------------------------------------------------------------------------
+| CONTENT MASTER DATA
+|--------------------------------------------------------------------------
+*/
+
+$content_master = DB::table('content_master')
+    ->where('slug', $product->product_slug)
+    ->first();
+
+?>
+
+<style>
+.location {
+    display: block;
+    min-height: 20px;
+}
+</style>
+
+<div class="col-md-12">
+
+    <nav aria-label="breadcrumb">
+
+        <ol class="breadcrumb bg-white pl-0 pr-0">
+
+            <li class="breadcrumb-item">
+                <a href="{{ route('pages') }}">
+                    <i class="fas fa-bars"></i> Home
+                </a>
+            </li>
+
+            <li class="breadcrumb-item">
+                <a href="{{ route('allproducts') }}">
+                    Deals
+                </a>
+            </li>
+
+            <li class="breadcrumb-item">
+                <a href="{{ route('product.city', ['city_slug' => $city_slug]) }}">
+                    {{ $city_name }}
+                </a>
+            </li>
+
+            <li class="breadcrumb-item">
+                <a href="{{ route('product.city.area', [
+                    'city_slug' => $city_slug,
+                    'area_slug' => $area_slug
+                ]) }}">
+                    {{ $area_name }}
+                </a>
+            </li>
+
+            <li class="breadcrumb-item">
+                <a href="{{ route('product.category.city.area', [
+                    'city_slug' => $city_slug,
+                    'category_slug' => $catSlug,
+                    'area_slug' => $area_slug
+                ]) }}">
+                    {{ $catName }}
+                </a>
+            </li>
+
+            @foreach($parent_categories as $key => $parent_category)
+
+                <li class="breadcrumb-item">
+
+                    <a href="{{ route('product.category.city.area', [
+                        'city_slug' => $city_slug,
+                        'category_slug' => $parent_category->category_slug,
+                        'area_slug' => $area_slug
+                    ]) }}">
+
+                        {{ $parent_category->category_name }}
+
+                    </a>
+
+                </li>
+
+            @endforeach
+
+            <li class="breadcrumb-item active">
+
+                {{ $content_master->title ?? $product->title }}
+
+            </li>
+
+        </ol>
+
+    </nav>
+
+</div>
+
+<div class="product-details-wrap border p-3 rounded bg-white">
+
+    <div class="product-header row">
+
+        <div class="col-lg-6">
+
+            <div id="carouselExampleIndicators"
+                 class="carousel slide product-slider"
+                 data-bs-ride="false">
+
+                <div class="carousel-indicators">
+
+                    @foreach ($product_image as $image)
+
+                        <button type="button"
+                                data-bs-target="#carouselExampleIndicators"
+                                data-bs-slide-to="{{ $loop->index }}"
+                                class="{{ $loop->index == 0 ? 'active' : '' }}"
+                                aria-current="true"
+                                aria-label="Slide {{ $loop->index + 1 }}">
+
+                            <img class="w-55 custome-height-50"
+                                 src="{{ get_product_image($image->file_name,'thumbnail') }}"
+                                 alt="">
+
+                        </button>
+
+                    @endforeach
+
+                </div>
+
+                <div class="carousel-inner">
+
+                    @foreach ($product_image as $image)
+
+                        <div class="carousel-item {{ $loop->index == 0 ? 'active' : '' }}">
+
+                            <img class="rounded w-100"
+                                 src="{{ get_product_image($image->file_name,'coverphoto') }}"
+                                 alt="">
+
+                        </div>
+
+                    @endforeach
+
+                </div>
+
+                <button class="carousel-control-prev"
+                        type="button"
+                        data-bs-target="#carouselExampleIndicators"
+                        data-bs-slide="prev">
+
+                    <span class="carousel-control-prev-icon"
+                          aria-hidden="true"></span>
+
+                    <span class="visually-hidden">
+                        {{ get_phrase('Previous') }}
+                    </span>
+
+                </button>
+
+                <button class="carousel-control-next"
+                        type="button"
+                        data-bs-target="#carouselExampleIndicators"
+                        data-bs-slide="next">
+
+                    <span class="carousel-control-next-icon"
+                          aria-hidden="true"></span>
+
+                    <span class="visually-hidden">
+                        {{ get_phrase('Next') }}
+                    </span>
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-6">
+
+            <div class="product-info">
+
+                {{-- PRODUCT TITLE --}}
+
+                <h1 class="product-title h4 fw-7">
+
+                    {{ $content_master->title ?? $product->title }}
+
+                </h1>
+
+                @php
+
+                    if (
+                        is_null($product->product_selling_price)
+                        || empty($product->product_selling_price)
+                    ) {
+                        $product_selling_price = 0;
+                    } else {
+                        $product_selling_price = $product->product_selling_price;
+                    }
+
+                @endphp
+
+                <span class="pt-price text-primary sub-title">
+
+                    {{ $product->getCurrency->symbol }}
+                    {{ $product_selling_price }}
+
+                </span>
+
+                @if(auth()->user())
+
+                    <p>
+
+                        {{ get_phrase('Listed') }}
+
+                        {{ $product->created_at
+                            ->timezone(Auth::user()->timezone)
+                            ->format("d-m-Y") }}
+
+                        .
+
+                        <strong>{{ $product->location }}</strong>
+
+                    </p>
+
+                @endif
+
+                <div class="pb-author d-flex align-items-center">
+
+                    <span style="margin-right: 10px;">
+
+                        {{ is_array(json_decode($products->view, true))
+                            ? count(json_decode($products->view, true))
+                            : 0 }}
+
+                        {{ get_phrase('Views') }}
+
+                    </span>
+
+                </div>
+
+                @php
+
+                    $idsString = $product->category;
+
+                    $idsArray = explode(',', $idsString);
+
+                    $names = DB::table('categories')
+                        ->whereIn('id', $idsArray)
+                        ->pluck('product_category_name')
+                        ->toArray();
+
+                    $commaSeparatedNames = implode(', ', $names);
+
+                @endphp
+
+                <div class="pt-details">
+
+                    <h3 class="sub-title">
+                        {{ get_phrase('Details') }}
+                    </h3>
+
+                    <ul>
+
+                        <li>
+
+                            {{ get_phrase('Status') }}
+
+                            <span>
+                                {{ $product->status == '1'
+                                    ? 'In Stock'
+                                    : 'Out Of Stock' }}
+                            </span>
+
+                        </li>
+
+                        <li>
+
+                            {{ get_phrase('Category') }}
+
+                            <span>
+                                {{ $commaSeparatedNames }}
+                            </span>
+
+                        </li>
+
+                        <li>
+
+                            {{ get_phrase('Brand') }}
+
+                            <span>
+                                {{ ucfirst($product->getBrand->name) }}
+                            </span>
+
+                        </li>
+
+                        <li class="d-flex flex-column mt-3">
+
+                            @if(auth()->user())
+
+                                <a class="btn btn-primary mb-2"
+                                   target="_blank"
+                                   href="{{ route('chat.marketplace', [
+                                        'marketplace' => $product->id
+                                   ]) }}">
+
+                                    {{ get_phrase('Enquire Now') }}
+
+                                </a>
+
+                            @else
+
+                                <a href="javascript:void(0);"
+                                   onclick="showLoginPrompt();"
+                                   class="btn btn-primary mb-2">
+
+                                    {{ get_phrase('Enquire Now') }}
+
+                                </a>
+
+                            @endif
+
+                        </li>
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {{-- DESCRIPTION SECTION --}}
+
+    <div class="row">
+
+        <div class="col-lg-12">
+
+            <div class="product-description my-2">
+
+                <h3 class="sub-title">
+
+                    {{ get_phrase('Description') }}
+
+                </h3>
+
+                @if($content_master && !empty($content_master->description))
+
+                    {!! $content_master->description !!}
+
+                @else
+
+                    @php
+                        echo script_checker($product->description, false);
+                    @endphp
+
+                @endif
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{{-- RELATED PRODUCTS --}}
+
+@if(isset($related_product))
+
+<div class="related-prodcut bg-white p-3 border rounded my-3">
+
+    <h3 class="sub-title">
+
+        {{ get_phrase('Related Product') }}
+
+    </h3>
+
+    <div class="rl-products owl-carousel">
+
+        @foreach ($related_product as $product)
+
+            @php
+
+                $page = $product->page;
+
+                $city_slug = optional($page->city)->city_slug;
+
+                $area_slug = optional($page->area)->area_slug;
+
+                $item_slug = optional($page)->item_slug;
+
+                $catSlug = $page->categories->last()?->category_slug;
+
+                $productCatSlug = $product->productCategories->last()?->product_category_slug;
+
+                $related_content_master = DB::table('content_master')
+                    ->where('slug', $product->product_slug)
+                    ->first();
+
+            @endphp
+
+            <div class="card product p-3">
+
+                <div class="product-figure position-relative">
+
+                    <a href="{{ route('single.product', [
+
+                        'city_slug' => $city_slug,
+                        'area_slug' => $area_slug,
+                        'category_slug' => $catSlug,
+                        'item_slug' => $item_slug,
+                        'product_category_slug' => $productCatSlug,
+                        'product_slug' => $product->product_slug
+
+                    ]) }}">
+
+                        <div class="thumbnail-90-90"
+                             style="background-image:url('{{ get_product_image($product->image,'coverphoto') }}');">
+
+                        </div>
+
+                    </a>
+
+                </div>
+
+                <h3 class="h6">
+
+                    <a href="{{ route('single.product', [
+
+                        'city_slug' => $city_slug,
+                        'area_slug' => $area_slug,
+                        'category_slug' => $catSlug,
+                        'item_slug' => $item_slug,
+                        'product_category_slug' => $productCatSlug,
+                        'product_slug' => $product->product_slug
+
+                    ]) }}">
+
+                        {{ ellipsis($related_content_master->title ?? $product->title, 15) }}
+
+                    </a>
+
+                </h3>
+
+                <span class="location">
+
+                    {{ $product->location }}
+
+                </span>
+
+                <a href="{{ route('single.product', [
+
+                    'city_slug' => $city_slug,
+                    'area_slug' => $area_slug,
+                    'category_slug' => $catSlug,
+                    'item_slug' => $item_slug,
+                    'product_category_slug' => $productCatSlug,
+                    'product_slug' => $product->product_slug
+
+                ]) }}"
+                   class="btn btn-primary d-block mt-3">
+
+                    ${{ $product->product_selling_price ?? 0 }}
+
+                </a>
+
+            </div>
+
+        @endforeach
+
+    </div>
+
+</div>
+
+@endif
